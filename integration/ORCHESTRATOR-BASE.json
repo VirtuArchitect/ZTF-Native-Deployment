@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/VirtuArchitect/ZTF-Orchestrator",
+  "baseCommit": "2e16410c81712f818c9114fd2683bf5b2dd789af",
+  "scope": "Native WIP only; unrelated local changes excluded",
+  "workInProgress": true
+}

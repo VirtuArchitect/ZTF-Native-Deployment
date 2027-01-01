@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeploymentGraph 1.0 for AHV-HCI-FVM-01",
+  "type": "object",
+  "properties": {
+    "contract_version": {
+      "const": "1.0"
+    },
+    "kind": {
+      "const": "DeploymentGraph"
+    },
+    "profile_id": {
+      "const": "AHV-HCI-FVM-01"
+    },
+    "deployment_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "intent_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "graph_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "plan_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^deployment-plan-[0-9a-f]{64}$"
+    },
+    "read_only": {
+      "const": true
+    },
+    "execution_enabled": {
+      "const": false
+    },
+    "status": {
+      "const": "planning_only"
+    },
+    "target_scope_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "version_context_sha256": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      },
+      "minItems": 5,
+      "maxItems": 5
+    },
+    "blocked_by": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "phase": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            },
+            "minItems": 0,
+            "maxItems": 32
+          },
+          "dependency_outcome": {
+            "const": "verified"
+          },
+          "target_resources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "requirement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "applicability": {
+            "enum": [
+              "required",
+              "not_applicable"
+            ]
+          },
+          "applicability_reason": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 512
+          },
+          "configuration_bindings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            },
+            "minItems": 0,
+            "maxItems": 14
+          },
+          "input_sha256": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "implementation_boundary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "handler_contract": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "verifier_contract": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "authorization_required_before_execution": {
+            "const": true
+          },
+          "execution_enabled": {
+            "const": false
+          },
+          "completion_evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          }
+        },
+        "required": [
+          "id",
+          "phase",
+          "depends_on",
+          "dependency_outcome",
+          "target_resources",
+          "requirement",
+          "applicability",
+          "applicability_reason",
+          "configuration_bindings",
+          "input_sha256",
+          "implementation_boundary",
+          "handler_contract",
+          "verifier_contract",
+          "authorization_required_before_execution",
+          "execution_enabled",
+          "completion_evidence"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 16,
+      "maxItems": 16
+    }
+  },
+  "required": [
+    "contract_version",
+    "kind",
+    "profile_id",
+    "deployment_id",
+    "intent_sha256",
+    "graph_sha256",
+    "plan_id",
+    "read_only",
+    "execution_enabled",
+    "status",
+    "target_scope_sha256",
+    "version_context_sha256",
+    "resources",
+    "blocked_by",
+    "steps"
+  ],
+  "additionalProperties": false
+}

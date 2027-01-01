@@ -1,0 +1,671 @@
+--- a/server.py
++++ b/server.py
+@@ -35,10 +35,16 @@
+ import bcrypt
+ import yaml
+ import credential_rotation as rotation
++import deployment_approvals
++import deployment_dispatch
++import deployment_controller
++import deployment_locks
++import deployment_reconciliation
+ from flask import Flask, Response, jsonify, request, send_file, send_from_directory
+ from flask_cors import CORS
+ from flask_limiter import Limiter
+ from flask_limiter.util import get_remote_address
++from werkzeug.exceptions import RequestEntityTooLarge
+ from storage_backend import StorageError, create_storage
+ from upgrade_advisor import (
+     assess_upgrade_risk,
+@@ -4834,6 +4840,77 @@
+     mode = 'enabled' if FOUNDATION_VM_MUTATION_ENABLED else 'disabled'
+     lines.append(f'[INFO] Foundation VM controlled mutation gate is {mode}.')
+     return lines, passed, failed
++
++
++def _check_deployment_fence(payload: dict, *, cancellation=False):
++    """Ephemeral internal guard, never loaded from HTTP/job persistence."""
++    fence = payload.get('_deploymentFence')
++    if fence is None:
++        return  # Existing direct jobs retain their existing authorization path.
++    if type(fence) is not deployment_locks.ExecutionFence:
++        raise deployment_locks.FenceError('Invalid internal deployment fence')
++    if cancellation:
++        fence.check()
++    else:
++        fence.before_mutation()
++
++
++def _deployment_dispatcher(job_id: str, actor: dict, *, runtime=None, legacy_approval_id=''):
++    """Internal B05 bridge; no HTTP/queue registration and no default runtime.
++
++    A future controller must own an already-running job and a trusted lease
++    provider. Never pass HTTP data as the runtime or as verified evidence.
++    Synchronous handlers stay inside the dispatcher's lease lifetime.
++    """
++    actor = deepcopy(actor)
++
++    def execute(command):
++        if type(command) not in (deployment_dispatch.FoundationVMCommand,
++                                 deployment_dispatch.PostDeploymentCommand):
++            raise deployment_dispatch.DispatchError('Unsupported typed command')
++        deployment_approvals._actor(actor, {'admin'})
++        job = _job_manager.get_job(job_id, include_logs=False)
++        if not job or job.get('user') != actor['username'] or job.get('status') != 'running':
++            raise deployment_dispatch.DispatchError('Controller must own a running job')
++        if _maintenance_active():
++            raise deployment_dispatch.DispatchError('Execution is blocked by maintenance mode')
++        foundation = type(command) is deployment_dispatch.FoundationVMCommand
++        workflow = FOUNDATION_VM_WORKFLOW if foundation else command.workflow
++        if not foundation and workflow not in POST_FOUNDATION_WORKFLOWS:
++            raise deployment_dispatch.DispatchError('Unsupported post-deployment workflow')
++        payload = {
++            'workflow': workflow, 'configContent': command.configuration.decode('utf-8'),
++            'configFile': f'deployment-{command.dispatch_id}.yml',
++            'approvalId': legacy_approval_id or None,
++            '_deploymentFence': command.fence,
++        }
++        config = yaml.safe_load(payload['configContent'])
++        if not isinstance(config, dict):
++            raise deployment_dispatch.DispatchError('Handler configuration must be a mapping')
++        settings = get_settings()
++        error, approval = _validate_workflow_approval(payload, settings)
++        if error:
++            raise deployment_dispatch.DispatchError('Existing workflow approval is required')
++        if foundation:
++            payload['destructiveConfirmation'] = command.confirmation
++            if _foundation_vm_submission_error(payload, config, role=actor['role']):
++                raise deployment_dispatch.DispatchError('Existing Foundation VM safeguards rejected dispatch')
++        elif _ztf_incompatible_error(settings['ztfPath']):
++            raise deployment_dispatch.DispatchError('Existing ZTF compatibility gate rejected dispatch')
++        if approval:
++            _approval_manager.link_job(approval['id'], job_id)
++        _check_deployment_fence(payload)
++        if foundation:
++            _job_manager._run_foundation_vm_job(job_id, payload, actor['username'])
++        else:
++            # Existing branch retains YAML/operation/credential validation and
++            # script allowlists; returnCode=0 is not independent verification.
++            _job_manager._run_job(job_id, payload, actor['username'])
++        return _job_manager.get_job(job_id, include_logs=False)
++
++    return deployment_dispatch.DeploymentDispatcher(
++        deployment_approvals.DeploymentApprovalService(_storage, CONFIG_DIR),
++        runtime, execute, execute)
+ 
+ 
+ def _foundation_vm_submission_error(data: dict, config: dict, *, role: str) -> str | None:
+@@ -34714,6 +34791,7 @@
+                     self._emit(job_id, 'stdout', message)
+                     self._update_progress(job_id, f'Running {script_id}', percent, operation_id)
+                     try:
++                        _check_deployment_fence(payload)
+                         result = subprocess.run(
+                             step_cmd,
+                             cwd=ztf_path,
+@@ -34981,6 +35059,7 @@
+             )
+             if configure_ipmi:
+                 self._update_progress(job_id, 'Configuring IPMI', 25, 'Submitting the approved native ipmi_config request')
++                _check_deployment_fence(payload)
+                 ok, error, response, _latency = _foundation_vm_request_json(
+                     config, 'ipmi_config', method='POST', payload=native_payload, timeout=120,
+                 )
+@@ -34993,12 +35072,14 @@
+ 
+             current = self.get_job(job_id, include_logs=False) or {}
+             if current.get('status') == 'cancelling':
++                _check_deployment_fence(payload, cancellation=True)
+                 _foundation_vm_request_json(config, 'abort_session', method='POST', payload={}, timeout=30)
+                 emit('stderr', 'Foundation session aborted before image_nodes submission')
+                 status = 'cancelled'
+                 return
+ 
+             self._update_progress(job_id, 'Starting node imaging', 35, 'Submitting the approved native image_nodes request')
++            _check_deployment_fence(payload)
+             ok, error, response, _latency = _foundation_vm_request_json(
+                 config, 'image_nodes', method='POST', payload=native_payload, timeout=120,
+             )
+@@ -35012,6 +35093,7 @@
+             while time.monotonic() < deadline:
+                 current = self.get_job(job_id, include_logs=False) or {}
+                 if current.get('status') == 'cancelling':
++                    _check_deployment_fence(payload, cancellation=True)
+                     abort_ok, abort_error, _abort_body, _abort_latency = _foundation_vm_request_json(
+                         config, 'abort_session', method='POST', payload={}, timeout=30,
+                     )
+@@ -42827,6 +42909,144 @@
+ 
+ # ─── Approval gates ────────────────────────────────────────────────────────────
+ 
++def _deployment_approval_call(action, aid=None):
++    """B04 authorization ledger only; never submits an execution job."""
++    actor = getattr(request, 'current_user', {})
++    service = deployment_approvals.DeploymentApprovalService(_storage, CONFIG_DIR)
++    fields = {
++        'request': {'intent', 'graph'}, 'approved': set(), 'rejected': set(),
++        'revoke': set(), 'launch-claim': {'intent', 'graph', 'destructiveConfirmation'},
++        'step-claim': {'intent', 'graph', 'runId', 'stepId', 'stepInputSha256'},
++    }
++    try:
++        if action == 'get':
++            return jsonify(service.get(aid, actor))
++        if action not in fields:
++            return jsonify({'error': 'not found'}), 404
++        if not request.is_json:
++            return jsonify({'error': 'JSON content type required'}), 400
++        data = deployment_approvals.decode_request(request.get_data(), fields[action])
++        if action == 'request':
++            result = service.request(data['intent'], data['graph'], actor)
++        elif action in {'approved', 'rejected'}:
++            result = service.decide(aid, action, actor)
++        elif action == 'revoke':
++            result = service.revoke(aid, actor)
++        elif action == 'launch-claim':
++            result = service.launch_claim(aid, data['intent'], data['graph'],
++                                          data['destructiveConfirmation'], actor)
++        else:
++            result = service.step_claim(aid, data['intent'], data['graph'], data['runId'],
++                                        data['stepId'], data['stepInputSha256'], actor)
++        log.info('deployment_approval_action', extra={
++            'action': f'deployment_approval_{action}', 'user': actor.get('username'),
++            'approvalId': result['id'] if action == 'request' else aid,
++        })
++        return jsonify(result), 201 if action == 'request' else 200
++    except deployment_approvals.ApprovalError as exc:
++        log.warning('deployment_approval_denied', extra={
++            'action': f'deployment_approval_{action}_denied', 'user': actor.get('username'),
++        })
++        return jsonify({'error': str(exc), 'executionEnabled': False}), exc.status
++    except RequestEntityTooLarge:
++        return jsonify({'error': 'Deployment approval request too large', 'executionEnabled': False}), 413
++    except Exception:
++        # Database/OS exceptions can include paths, DSNs or state contents.
++        log.error('deployment_approval_store_unavailable', extra={
++            'action': 'deployment_approval_storage_error', 'user': actor.get('username'),
++        })
++        return jsonify({'error': 'Deployment approval state unavailable', 'executionEnabled': False}), 503
++
++
++@app.route('/api/deployment-approvals', methods=['POST'])
++@require_role('admin', 'operator')
++@limiter.limit('10 per minute')
++def create_deployment_approval():
++    return _deployment_approval_call('request')
++
++
++@app.route('/api/deployment-approvals/<aid>')
++@require_role('admin', 'operator')
++def get_deployment_approval(aid):
++    return _deployment_approval_call('get', aid)
++
++
++@app.route('/api/deployment-approvals/<aid>/<action>', methods=['POST'])
++@require_role('admin')
++@limiter.limit('60 per minute')
++def act_on_deployment_approval(aid, action):
++    action = {'approve': 'approved', 'reject': 'rejected'}.get(action, action)
++    if action not in {'approved', 'rejected', 'revoke', 'launch-claim', 'step-claim'}:
++        return jsonify({'error': 'not found'}), 404
++    return _deployment_approval_call(action, aid)
++
++def _deployment_reconciliation_provider():
++    """Trusted backend port; no live reconciler is installed or client-selectable."""
++    return None
++
++
++def _deployment_run_call(action, run_id=None):
++    """Durable metadata and trusted recovery; never submits execution jobs."""
++    actor = getattr(request, 'current_user', {})
++    controller = deployment_controller.DeploymentController(
++        _storage, CONFIG_DIR, deployment_approvals.DeploymentApprovalService(_storage, CONFIG_DIR),
++        reconciler=_deployment_reconciliation_provider())
++    try:
++        if action == 'get':
++            result = controller.get(run_id, actor)
++        else:
++            if not request.is_json:
++                return jsonify({'error': 'JSON content type required'}), 400
++            fields = ({'approvalId', 'runId', 'intent', 'graph'} if action == 'create' else
++                      {'action'} if action == 'reconcile' else set())
++            data = deployment_approvals.decode_request(request.get_data(), fields)
++            if action == 'create':
++                result = controller.create(data['approvalId'], data['runId'], data['intent'], data['graph'], actor)
++            elif action == 'reconcile':
++                result = controller.reconcile(run_id, actor, action=data['action'])
++            else:
++                result = controller.stop(run_id, actor)
++        log.info('deployment_run_action', extra={
++            'action': f'deployment_run_{action}', 'user': actor.get('username'), 'runId': result['id'],
++        })
++        return jsonify({**result, 'executionEnabled': False}), 201 if action == 'create' else 200
++    except (deployment_controller.ControllerError, deployment_approvals.ApprovalError,
++            deployment_reconciliation.RecoveryError) as exc:
++        return jsonify({'error': str(exc), 'executionEnabled': False}), exc.status
++    except RequestEntityTooLarge:
++        return jsonify({'error': 'Deployment run request too large', 'executionEnabled': False}), 413
++    except Exception:
++        log.error('deployment_run_state_unavailable', extra={'action': 'deployment_run_storage_error'})
++        return jsonify({'error': 'Deployment run state unavailable', 'executionEnabled': False}), 503
++
++
++@app.route('/api/deployment-runs', methods=['POST'])
++@require_role('admin')
++@limiter.limit('10 per minute')
++def create_deployment_run():
++    return _deployment_run_call('create')
++
++
++@app.route('/api/deployment-runs/<run_id>')
++@require_role('admin')
++def get_deployment_run(run_id):
++    return _deployment_run_call('get', run_id)
++
++
++@app.route('/api/deployment-runs/<run_id>/stop', methods=['POST'])
++@require_role('admin')
++@limiter.limit('30 per minute')
++def stop_deployment_run(run_id):
++    return _deployment_run_call('stop', run_id)
++
++
++@app.route('/api/deployment-runs/<run_id>/reconcile', methods=['POST'])
++@require_role('admin')
++@limiter.limit('10 per minute')
++def reconcile_deployment_run(run_id):
++    return _deployment_run_call('reconcile', run_id)
++
++
+ @app.route('/api/approvals')
+ @require_role('admin', 'operator', 'viewer')
+ def list_approvals():
+--- a/storage_backend.py
++++ b/storage_backend.py
+@@ -6,6 +6,8 @@
+ import threading
+ import time
+ import uuid
++from contextlib import contextmanager
++from copy import deepcopy
+ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ from typing import Any
+@@ -29,6 +31,80 @@
+         return lock
+ 
+ 
++def _unique_json_object(pairs):
++    result = {}
++    for key, value in pairs:
++        if key in result:
++            raise ValueError('Duplicate document key')
++        result[key] = value
++    return result
++
++
++def _write_durable_document(path: Path, data: Any):
++    """Private staged file, flushed before replacement; only new atomic writers."""
++    payload = json.dumps(data, indent=2)
++    temporary = path.with_name(f'.{path.name}.{uuid.uuid4().hex}.tmp')
++    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
++    try:
++        with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
++            stream.write(payload)
++            stream.flush()
++            os.fsync(stream.fileno())
++        for attempt in range(6):
++            try:
++                os.replace(temporary, path)
++                break
++            except PermissionError:
++                if attempt == 5:
++                    raise
++                time.sleep(0.05 * (attempt + 1))
++        if os.name != 'nt':
++            directory = os.open(path.parent, os.O_RDONLY)
++            try:
++                os.fsync(directory)
++            finally:
++                os.close(directory)
++    finally:
++        temporary.unlink(missing_ok=True)
++
++
++@contextmanager
++def _process_file_lock(path: Path):
++    """Bounded inter-process lock for atomic document updates, not target locks."""
++    lock_path = path.with_name(f'.{path.name}.lock')
++    descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
++    try:
++        if os.fstat(descriptor).st_size == 0:
++            os.write(descriptor, b'\0')
++        deadline = time.monotonic() + 5
++        while True:
++            try:
++                if os.name == 'nt':
++                    import msvcrt
++                    os.lseek(descriptor, 0, os.SEEK_SET)
++                    msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
++                else:
++                    import fcntl
++                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
++                break
++            except OSError:
++                if time.monotonic() >= deadline:
++                    raise StorageError('Atomic document lock unavailable') from None
++                time.sleep(0.02)
++        try:
++            yield
++        finally:
++            if os.name == 'nt':
++                import msvcrt
++                os.lseek(descriptor, 0, os.SEEK_SET)
++                msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
++            else:
++                import fcntl
++                fcntl.flock(descriptor, fcntl.LOCK_UN)
++    finally:
++        os.close(descriptor)
++
++
+ class FileStorage:
+     name = 'file'
+ 
+@@ -40,6 +116,28 @@
+             return json.loads(path.read_text(encoding='utf-8'))
+         except Exception:
+             return default
++
++    def atomic_update_json(self, path: Path, default: Any, update):
++        """Serialize read/modify/write across processes; corrupt state fails closed.
++
++        update mutates the document and returns a separate result. Exceptions
++        leave the original state untouched. All writers of this document must
++        use this method; legacy write_json does not provide this transaction.
++        """
++        path.parent.mkdir(parents=True, exist_ok=True)
++        with _file_lock(path), _process_file_lock(path):
++            try:
++                with path.open(encoding='utf-8') as stream:
++                    data = json.load(stream, object_pairs_hook=_unique_json_object)
++            except FileNotFoundError:
++                data = deepcopy(default)
++            except (OSError, ValueError):
++                raise StorageError('Atomic document state unreadable') from None
++            before = deepcopy(data)
++            result = update(data)
++            if data != before:
++                _write_durable_document(path, data)
++            return deepcopy(result)
+ 
+     def write_json(self, path: Path, data: Any) -> None:
+         path.parent.mkdir(parents=True, exist_ok=True)
+@@ -167,6 +265,31 @@
+                 """,
+                 (self._document_name(path), self._Jsonb(data)),
+             )
++
++    def atomic_update_json(self, path: Path, default: Any, update):
++        """Lock one document row for a complete read/modify/write transaction."""
++        name = self._document_name(path)
++        with self._connect() as conn:
++            conn.execute("set local lock_timeout = '5s'")
++            conn.execute("set local statement_timeout = '10s'")
++            conn.execute(
++                'insert into ztf_documents (name, data) values (%s, %s) '
++                'on conflict (name) do nothing', (name, self._Jsonb(deepcopy(default))),
++            )
++            row = conn.execute(
++                'select data from ztf_documents where name = %s for update', (name,),
++            ).fetchone()
++            if row is None:
++                raise StorageError('Atomic document state unavailable')
++            data = row['data']
++            before = deepcopy(data)
++            result = update(data)
++            if data != before:
++                conn.execute(
++                    'update ztf_documents set data = %s, updated_at = now() where name = %s',
++                    (self._Jsonb(data), name),
++                )
++            return deepcopy(result)
+ 
+     def append_audit_event(self, event: dict) -> None:
+         with self._connect() as conn:
+--- a/tests/test_storage_backend.py
++++ b/tests/test_storage_backend.py
+@@ -57,6 +57,78 @@
+     assert not list(tmp_path.glob('.jobs.json.*.tmp'))
+ 
+ 
++def test_atomic_file_update_rolls_back_callback_failure_and_releases_lock(tmp_path):
++    storage = FileStorage(tmp_path)
++    path = tmp_path / 'atomic.json'
++    storage.write_json(path, {'count': 1})
++    def fail(data):
++        data['count'] = 2
++        raise ValueError('denied')
++    with pytest.raises(ValueError):
++        storage.atomic_update_json(path, {}, fail)
++    assert storage.read_json(path) == {'count': 1}
++    assert storage.atomic_update_json(path, {}, lambda data: data.update(count=3)) is None
++    assert storage.read_json(path) == {'count': 3}
++
++
++def test_atomic_file_flush_failure_does_not_consume_state(tmp_path, monkeypatch):
++    storage = FileStorage(tmp_path)
++    path = tmp_path / 'atomic.json'
++    storage.write_json(path, {'claimed': False})
++    def fail_flush(_):
++        raise OSError('test flush failure')
++    monkeypatch.setattr(os, 'fsync', fail_flush)
++    with pytest.raises(OSError):
++        storage.atomic_update_json(path, {}, lambda data: data.update(claimed=True))
++    assert storage.read_json(path) == {'claimed': False}
++    assert not list(tmp_path.glob('.atomic.json.*.tmp'))
++
++
++def test_atomic_file_duplicate_document_keys_fail_closed(tmp_path):
++    storage = FileStorage(tmp_path)
++    path = tmp_path / 'atomic.json'
++    path.write_text('{"claimed":true,"claimed":false}')
++    from storage_backend import StorageError
++    with pytest.raises(StorageError):
++        storage.atomic_update_json(path, {}, lambda data: data.update(claimed=True))
++
++
++def test_postgres_atomic_update_uses_transaction_row_lock_and_rollback():
++    from copy import deepcopy
++    class Connection:
++        def __init__(self):
++            self.document = {'claimed': False}
++            self.queries = []
++        def __enter__(self):
++            self.snapshot = deepcopy(self.document)
++            return self
++        def __exit__(self, kind, value, traceback):
++            if kind:
++                self.document = self.snapshot
++        def execute(self, sql, params=None):
++            self.queries.append((sql, params))
++            if sql.startswith('update ztf_documents'):
++                self.document = deepcopy(params[0])
++            return self
++        def fetchone(self):
++            return {'data': deepcopy(self.document)}
++    connection = Connection()
++    storage = PostgresStorage.__new__(PostgresStorage)
++    storage._connect = lambda: connection
++    storage._Jsonb = lambda data: data
++    assert storage.atomic_update_json(Path('atomic.json'), {}, lambda data: data.update(claimed=True)) is None
++    assert connection.document['claimed'] is True
++    assert any('for update' in sql for sql, _ in connection.queries)
++    assert any('lock_timeout' in sql for sql, _ in connection.queries)
++    assert any(params and 'atomic.json' in params for _, params in connection.queries)
++    def fail(data):
++        data['claimed'] = False
++        raise ValueError('denied')
++    with pytest.raises(ValueError):
++        storage.atomic_update_json(Path('atomic.json'), {}, fail)
++    assert connection.document['claimed'] is True
++
++
+ @pytest.mark.skipif(
+     not os.environ.get('ZTF_TEST_DATABASE_URL'),
+     reason='ZTF_TEST_DATABASE_URL not set',
+--- a/README.md
++++ b/README.md
+@@ -682,6 +682,74 @@
+ A live step-progress rail shows pending / running / success / failed / skipped status.
+ Pipeline runs are recorded in Execution History with full step results.
+ 
++Developer planning for the confirmed classic Foundation VM / three-node AHV /
++existing Prism Central profile is defined in the
++[deployment intent and graph v1 contract](docs/deployment/intent-v1.md).
++This read-only contract requires explicit hardware/software versions and does
++not enable pipeline approvals or deployment execution.
++The separate [frozen-plan approval ledger](docs/deployment/approvals-v1.md)
++binds independent approval to one plan/run and single-use step claims. These
++authorization records keep execution disabled and do not replace existing
++workflow safeguards.
++Internal [typed handler dispatch](docs/deployment/dispatch-v1.md) and the
++[durable deployment controller](docs/deployment/controller-v1.md) add artifact/
++credential checks, single-use dispatch attempts and separate verification state.
++Their live runtime/verifier providers are not installed. The new run metadata
++API cannot execute deployments, and existing pipeline restrictions remain intact.
++The [independent PE formation verifier](docs/deployment/formation-v1.md) checks
++the exact three-node AHV inventory and versions, binds the discovered cluster UUID
++and adds fresh read-back to B06/B08 without replacing approvals or quiescence.
++Its strict PE response contract requires release-specific UAT; no live credential
++provider is installed.
++The [post-deployment credential lifecycle](docs/deployment/credentials-v1.md)
++adds approved replacement references, typed serial rotation, independent login/
++consumer/metadata evidence and B06/B08/B09 revision continuity. Its live mutation,
++observer and secret-store adapters remain uninstalled; standalone CVM/iDRAC
++rotation and manual follow-ups do not prove lifecycle completion.
++The [post-deployment core baseline](docs/deployment/core-v1.md) adds strict
++approved configuration and independent setting/health read-back to the existing
++workflow, using B10's verified revisions and B09 UUID continuity. B08 may record
++complete work without replay; live runtime/read-back providers remain gated.
++The [post-deployment network baseline](docs/deployment/network-v1.md) adds approved
++VLAN creation, verified existing host attachment, durable network UUIDs and
++B06/B08/B09/B10/B11 evidence continuity. LACP and host reconfiguration remain
++blocked/manual; live network observers and runtime providers remain uninstalled.
++The [post-deployment monitoring baseline](docs/deployment/monitoring-v1.md) adds
++independent configuration/NCC acceptance, durable credential/core/network scope
++continuity and complete-only recovery. SMTP, contacts, SNMPv3 and syslog remain
++manual; NCC remains evidence-only. No live monitoring observer is installed.
++The [identity and security baseline](docs/deployment/identity-security-v1.md) adds
++two-artifact admission, pinned role-probe credentials, independent per-target
++security/access verification and B06–B13 recovery continuity. Manual and blocked
++controls stay restricted; live identity/security handlers and readers are absent.
++The [certificate baseline](docs/deployment/certificates-v1.md) adds pinned trust
++and leaf identities, independent TLS/SAN/validity/revocation acceptance for the
++five management endpoints and B06–B14 recovery continuity. CSR stays manual and
++import stays blocked; live trust/revocation/runtime providers remain uninstalled.
++The [hardware and out-of-band baseline](docs/deployment/hardware-v1.md) adds
++independent three-node inventory, pinned BMC/host trust and credential checks,
++durable hardware UUID continuity and B06–B15 complete-only recovery. BMC rotation
++and BIOS/Secure Boot writes remain blocked; no live hardware reader is installed.
++The [Prism Central registration step](docs/deployment/registration-v1.md) adds
++fresh two-sided conflict preflight, independent PE/PC inventory acceptance and
++B06-B16 recovery without replay. Correct existing registration skips duplicate
++writes; foreign or partial state blocks. No live registration reader is installed.
++The [workload standards step](docs/deployment/workload-v1.md) adds dedicated
++B19 evidence-only dispatch and independent reference-VM sizing, boot, guest-tools,
++network, storage and category verification after B18, with complete-only recovery.
++VM mutations and template/image automation remain manual; no live reader is installed.
++
++The [lifecycle readiness step](docs/deployment/lifecycle-v1.md) adds dedicated
++evidence-only dispatch, pinned approved compatibility snapshots, fresh inventory/
++NCC/precheck acceptance and B06-B17 recovery without replay. Lifecycle job refresh,
++updates, downloads and reboot remain outside this step; live readers are absent.
++The [target locking and fencing extension](docs/deployment/locking-v1.md)
++reserves complete target sets atomically, rejects overlapping B06 deployments,
++and retains uncertain ownership for reconciliation without automatic takeover.
++The [safe reconciliation extension](docs/deployment/reconciliation-v1.md) adds
++trusted-evidence resume and retirement/release under those fences. Its admin API
++rejects client proofs and remains unavailable without a live reconciler provider.
++
+ ### Scheduled Executions
+ Automate workflow runs using standard 5-field cron expressions (UTC). Create
+ named schedules with per-schedule YAML config. Schedules survive restarts and
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,76 @@
+ into the next numbered release section when the next version is cut.
+ 
+ ### Added
++- Added typed evidence-only workload standards after B18, with exact approved
++  reference-VM identity, sizing, boot, tools, placement and category verification,
++  frozen approvals, trust/revision guards and fenced complete-only recovery.
++  VM writes remain outside the contract; no live workload reader is installed.
++- Added typed evidence-only lifecycle readiness with approved immutable compatibility
++  bytes, fresh inventory/NCC/precheck verification and B06-B17 complete-only recovery.
++  Existing approval, fence and revision guards remain; job refresh, upgrades, firmware,
++  download and reboot actions are not admitted. Live readiness ports are uninstalled.
++- Added strict existing-PC registration admission, fresh two-sided conflict
++  preflight, independent PE/PC inventory verification and B06-B16 complete-only
++  recovery. Matching registration avoids duplicate writes; foreign/partial state
++  blocks. Approval, fence and revision guards remain; live readers are uninstalled.
++- Added strict hardware/OOB evidence admission, pinned BMC/host trust and credential
++  revisions, independent three-node firmware/boot/health verification, durable
++  system UUID continuity and B06–B15 complete-only recovery. BMC rotation and
++  BIOS/Secure Boot writes remain blocked; no live hardware reader is installed.
++- Added strict certificate baseline admission, immutable CA/leaf pinning,
++  independent five-endpoint TLS/validity/SAN/revocation evidence and B06–B14
++  complete-only recovery. CSR remains manual and import remains blocked;
++  approval, fencing and credential revision guards stay enforced, with no live
++  trust/revocation/runtime providers installed.
++- Added strict identity/security baseline admission, dedicated two-artifact typed
++  dispatch, pinned role-probe credentials, independent access/security evidence
++  and B06–B13 complete-only recovery. Manual controls and blocked lockdown/SSH
++  changes remain restricted; no live handler or identity reader is installed.
++- Added strict monitoring baseline admission, independent settings/NCC acceptance,
++  durable B10/B11/B12 scope continuity and B06/B08/B09 recovery without replay.
++  SMTP, contacts, SNMPv3 and syslog remain manual; NCC remains evidence-only.
++  Approval, fencing and revision checks stay enforced; live observers remain gated.
++- Added strict network baseline admission, read-only host attachment preflight,
++  independent managed-VLAN/host read-back, durable network UUID continuity and
++  B06/B08/B09/B10/B11 complete-only recovery. Existing approvals, fencing and
++  revision gates remain intact; LACP/IPAM/host reconfiguration remain excluded.
++- Added strict post-deployment core baseline admission and independent DNS/NTP,
++  HA, Pulse, EULA, health and managed-container evidence, with B06/B08/B09/B10
++  scope/revision continuity and complete-only recovery without script replay.
++  Existing workflow safeguards remain intact; live core observers remain gated.
++- Added the internal post-deployment credential lifecycle step with digest-bound
++  replacement references, single-use typed dispatch, pinned account/revision checks,
++  independent completion evidence and B06/B08/B09 credential continuity. Partial
++  rotation remains quarantined without replay; live lifecycle adapters remain gated.
++- Added independent three-node AHV Prism Element formation read-back, pinned PE
++  credential revisions, durable discovered cluster UUID continuity and fresh
++  B06/B08 formation evidence. Strict GET/TLS/response checks preserve approvals,
++  fencing and quarantine; live providers and release-specific UAT remain gated.
++- Added evidence-bound deployment reconciliation, verified/unspent-only resume,
++  fresh fencing and terminal retirement with atomic quarantined-target release.
++  Administrator recovery requests use a trusted backend provider, never client
++  proofs; live observers remain uninstalled. Journal root upgrades to 1.2 while
++  B04 consumed authority and existing workflow safeguards remain intact.
++- Added durable target locking and monotonic fencing for deployment-controller
++  runs, with atomic target/attempt reservation, endpoint/serial conflict checks,
++  guarded typed dispatch and completion, and conservative quarantine on uncertain
++  work. Target ownership extends the journal; live providers and safe reconciliation
++  remain gated, with no automatic takeover or arbitrary unlock API.
++- Added internal typed Foundation VM/post-deployment dispatch with exact artifact
++  digest and credential revision checks, B04 single-use dispatch consumption and
++  existing handler safeguards. Live runtime providers remain uninstalled.
++- Added durable serial deployment state, verified predecessor gates, attempt
++  ownership, conservative restart/failure handling and administrator-owned run
++  metadata/stop APIs. Live execution, target fencing and reconciliation remain
++  gated; no existing pipeline restriction is relaxed.
++- Added frozen deployment-plan approval records with independent administrator
++  review, exact plan/step binding, expiry/revocation checks and transactional
++  single-use run/step claims. New authorization APIs remain execution-disabled
++  and retain existing workflow/pipeline safeguards.
++- Added a read-only versioned deployment intent and deterministic graph contract
++  for classic Foundation VM, one three-node AHV HCI cluster and existing Prism
++  Central, with required version inputs, configuration/target digests, closed
++  graph validation and explicit execution-disabled boundaries.
+ - Added controlled-UAT CVM `nutanix` and Dell iDRAC password rotation scoped to
+   AOS 7.5.1.8, with existing-runtime SSH, pinned host keys, verified TLS,
+   administrator execution, exact-intent single-use approval, read-only preflight,

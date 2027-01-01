@@ -1,0 +1,327 @@
+[
+  {
+    "source": "deployment_approvals.py",
+    "destination": "deployment_approvals.py",
+    "sha256": "0cefc7e3471b8bf6469a9bcab72d6d0e6c36c9e451e20496863ddd72fb533aac"
+  },
+  {
+    "source": "deployment_certificates.py",
+    "destination": "deployment_certificates.py",
+    "sha256": "06d7b5b3efd50f43dfbe6d07cd10ee675fd48dcace3752d7635e12a78f9ff274"
+  },
+  {
+    "source": "deployment_controller.py",
+    "destination": "deployment_controller.py",
+    "sha256": "48f24c73e73e46f6a6fedc9df7fea6c31b1c7b78c29861f48661ecb19d9bf4ca"
+  },
+  {
+    "source": "deployment_core.py",
+    "destination": "deployment_core.py",
+    "sha256": "5820be3579c4678757c7622d1aaa2be98976c339f548e35a1df7d0cbaa786ef2"
+  },
+  {
+    "source": "deployment_credentials.py",
+    "destination": "deployment_credentials.py",
+    "sha256": "497027d5e5ea508670db210f55d7e1213c21980898e1d66c06c691354176a9f7"
+  },
+  {
+    "source": "deployment_dispatch.py",
+    "destination": "deployment_dispatch.py",
+    "sha256": "1032c1cc593e6c84d02ce52ff8ec85323d6ab67345d6c4cb49ac354fa85cc296"
+  },
+  {
+    "source": "deployment_formation.py",
+    "destination": "deployment_formation.py",
+    "sha256": "2501a086ddcebba1951a5e9807b99dee88ddc80f0c89dafc4db1225de7c3813a"
+  },
+  {
+    "source": "deployment_hardware.py",
+    "destination": "deployment_hardware.py",
+    "sha256": "ad04a6fde415ebe7d65fa91fe8eef324bca2cfc753903b0928496aa0c49035bf"
+  },
+  {
+    "source": "deployment_intent.py",
+    "destination": "deployment_intent.py",
+    "sha256": "032bf3978ab3bb568f01eb7c2c69e0b32b284b43a78b7add9656250f5cbfe9bd"
+  },
+  {
+    "source": "deployment_lifecycle.py",
+    "destination": "deployment_lifecycle.py",
+    "sha256": "b0ce0f730700fa19009ced1336204461d33c5ca8dff38daabf2a190c71ddf29b"
+  },
+  {
+    "source": "deployment_locks.py",
+    "destination": "deployment_locks.py",
+    "sha256": "06e89d333714d312aeaf3d6c0b317281a9cf8d11806c9e85359a6531898d01cf"
+  },
+  {
+    "source": "deployment_monitoring.py",
+    "destination": "deployment_monitoring.py",
+    "sha256": "843adb5d3c2eb0f3fd8638c34fe82a52a28e19ad52579d837f9e11f86aa91024"
+  },
+  {
+    "source": "deployment_network.py",
+    "destination": "deployment_network.py",
+    "sha256": "73ad40c31fa071c009b1232add08f6f078cb9e13b09bf9e0477ad664bc6f7dbb"
+  },
+  {
+    "source": "deployment_reconciliation.py",
+    "destination": "deployment_reconciliation.py",
+    "sha256": "6cd59aaf73fe87563b23f160ea76516c0f419efe9c0f6db4057a4e60237e734e"
+  },
+  {
+    "source": "deployment_registration.py",
+    "destination": "deployment_registration.py",
+    "sha256": "f1dbab644bd41484e91512c5ab055afd8e49ef4e3c44a9ad72151142c4e606cc"
+  },
+  {
+    "source": "deployment_security.py",
+    "destination": "deployment_security.py",
+    "sha256": "8db2ff313eb36c06584ad0cbf1cc7a5d61161a8183e40340124aca7f9dbbfe2b"
+  },
+  {
+    "source": "deployment_workload.py",
+    "destination": "deployment_workload.py",
+    "sha256": "6ad8cbe16530f0daf5896cbf69c0ca6dc9b5f9bbb6137869e69b781994b6bb4e"
+  },
+  {
+    "source": "docs/deployment/approvals-v1.md",
+    "destination": "docs/deployment/approvals-v1.md",
+    "sha256": "d9edd9825399973087687d1bb34d37b95081512afa27438c7d009f07a349c9e6"
+  },
+  {
+    "source": "docs/deployment/certificates-v1.md",
+    "destination": "docs/deployment/certificates-v1.md",
+    "sha256": "fc65fb87d3bc5df70d94c3e136f9cb45af43f4a1424d0e5f5b43d8e4bdf9912d"
+  },
+  {
+    "source": "docs/deployment/controller-v1.md",
+    "destination": "docs/deployment/controller-v1.md",
+    "sha256": "182dcca87a5d4553974ac9b827bd63b8408d31851640930ac561e2f6ff52be2a"
+  },
+  {
+    "source": "docs/deployment/core-v1.md",
+    "destination": "docs/deployment/core-v1.md",
+    "sha256": "828577e0832e5b07ded38f7e008fcae9f4a5e5a268c353015d02473e7c438f68"
+  },
+  {
+    "source": "docs/deployment/credentials-v1.md",
+    "destination": "docs/deployment/credentials-v1.md",
+    "sha256": "b4560b6b53125ee76a5fb54f19d5c249b5893f9b37caa3b1febd76d428fec04a"
+  },
+  {
+    "source": "docs/deployment/dispatch-v1.md",
+    "destination": "docs/deployment/dispatch-v1.md",
+    "sha256": "8409601de2cbfcfcdda4660653d05f49d33129bff84d4bad93b26f9ec08fdf98"
+  },
+  {
+    "source": "docs/deployment/formation-v1.md",
+    "destination": "docs/deployment/formation-v1.md",
+    "sha256": "2165231cb56b6cca24707897e6f3aefb1b051fab59df669d73aa4c436b6855e8"
+  },
+  {
+    "source": "docs/deployment/hardware-v1.md",
+    "destination": "docs/deployment/hardware-v1.md",
+    "sha256": "378941c3e0531efe2ccfc98113d7e9aee7891f7e70cfcf06467a483c9f907ebf"
+  },
+  {
+    "source": "docs/deployment/identity-security-v1.md",
+    "destination": "docs/deployment/identity-security-v1.md",
+    "sha256": "6dc7db7d3515ebe762b6b2298b7594499fb1f3e632c92fff3aa7b8ade42f7aa5"
+  },
+  {
+    "source": "docs/deployment/intent-v1.md",
+    "destination": "docs/deployment/intent-v1.md",
+    "sha256": "d22fa1307ec2727afec81ac696d9303a4f2de0e84a67a1839c12c8e1c1c66c2d"
+  },
+  {
+    "source": "docs/deployment/lifecycle-v1.md",
+    "destination": "docs/deployment/lifecycle-v1.md",
+    "sha256": "c56de1c2c6037d54f06c3406b55fdd5924331c78d8ecdee6a111be7df5ce5a6c"
+  },
+  {
+    "source": "docs/deployment/locking-v1.md",
+    "destination": "docs/deployment/locking-v1.md",
+    "sha256": "50ca315cffa1b2c7c6d3bb628f18b6c90c46820f0df2670f29da9f0939d959fd"
+  },
+  {
+    "source": "docs/deployment/monitoring-v1.md",
+    "destination": "docs/deployment/monitoring-v1.md",
+    "sha256": "1b9169d048009f46cbe50ba09617211159734431afa6dfa2c18b5868c9e79ed8"
+  },
+  {
+    "source": "docs/deployment/network-v1.md",
+    "destination": "docs/deployment/network-v1.md",
+    "sha256": "90335c00ecf8f6c5b53c4529275758e9fe35a2200fd9377e762ac6e9af89ce52"
+  },
+  {
+    "source": "docs/deployment/reconciliation-v1.md",
+    "destination": "docs/deployment/reconciliation-v1.md",
+    "sha256": "5a2a3dedf4654e08d1b67ad5091fdd3effdf20559cdf71b761615dc57c047687"
+  },
+  {
+    "source": "docs/deployment/registration-v1.md",
+    "destination": "docs/deployment/registration-v1.md",
+    "sha256": "1f481cebd23223f9cea567c4c738aebca2ce3affd742393a0b02f630bc5bdb9a"
+  },
+  {
+    "source": "docs/deployment/workload-v1.md",
+    "destination": "docs/deployment/workload-v1.md",
+    "sha256": "fb10535a1074bff7e0066e79493dcfac3ca6c1fd8fb8b1a830a93f9b48447a11"
+  },
+  {
+    "source": "examples/deployment/ahv-hci-fvm-01.intent.template.json",
+    "destination": "examples/deployment/ahv-hci-fvm-01.intent.template.json",
+    "sha256": "813d89548afeaa5ef29533f8aae018a3f4620cb05a0d551ff5e9d67c07ffc20b"
+  },
+  {
+    "source": "schemas/deployment/graph-v1.schema.json",
+    "destination": "schemas/deployment/graph-v1.schema.json",
+    "sha256": "aff7ca21a58af89162c5a035c9ef59a172ba52b613ecc0cb80e89cadb9909546"
+  },
+  {
+    "source": "schemas/deployment/intent-v1.schema.json",
+    "destination": "schemas/deployment/intent-v1.schema.json",
+    "sha256": "eb9907cc483a1eeaff49475204df1721821138898a100c7218f9f9be12a01cf1"
+  },
+  {
+    "source": "tests/deployment_certificate_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_certificate_fixtures.py",
+    "sha256": "eb99345b0f1dc5e1395e5edae448da48ff97b013ed4b731dd86273761f3a807f"
+  },
+  {
+    "source": "tests/deployment_core_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_core_fixtures.py",
+    "sha256": "bf4b061322df34be3cb9686dc24f2c0af361aa31d9896df3b48fd84c76f40368"
+  },
+  {
+    "source": "tests/deployment_credential_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_credential_fixtures.py",
+    "sha256": "d133c33f2b2ab9f1312aabdf76c946785883e79d43497d11d57c34234dfe2ce9"
+  },
+  {
+    "source": "tests/deployment_hardware_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_hardware_fixtures.py",
+    "sha256": "bc48f325d170277834a4bd6331a4a846695814a7a7d50f49f5c8cb78a80e1961"
+  },
+  {
+    "source": "tests/deployment_lifecycle_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_lifecycle_fixtures.py",
+    "sha256": "e2eb27e3cc20248ab41adc328d6b40c1e4129ff57cc56616715e1bf8c9b800b9"
+  },
+  {
+    "source": "tests/deployment_monitoring_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_monitoring_fixtures.py",
+    "sha256": "5b60db8a4a32fdd33beb7e7536a1c138400d22339ca5391e664cf1159cd68bd8"
+  },
+  {
+    "source": "tests/deployment_network_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_network_fixtures.py",
+    "sha256": "b437336d288cb274e010af773058c7a6907c481a4385f6f2c32a2efe8d80cf6d"
+  },
+  {
+    "source": "tests/deployment_registration_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_registration_fixtures.py",
+    "sha256": "aec4dc09b04007da307b31e30562c8a0d512e3b7c971a375d5ded085797b3b50"
+  },
+  {
+    "source": "tests/deployment_security_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_security_fixtures.py",
+    "sha256": "175f20679fe635f207095af33a8a2734100093cc352cf4f97c6f88b35796a8a5"
+  },
+  {
+    "source": "tests/deployment_workload_fixtures.py",
+    "destination": "integration/orchestrator-tests/tests/deployment_workload_fixtures.py",
+    "sha256": "ac44dc30fbeff585a2af16f8361d462065b284ff6eac209045e3eb425ccb27e5"
+  },
+  {
+    "source": "tests/fixtures/b15/synthetic-ca.pem",
+    "destination": "integration/orchestrator-tests/tests/fixtures/b15/synthetic-ca.pem",
+    "sha256": "3147938a7c84de0840402b9f37a3de6be047d940bd5a0566697c78c073bd8cb0"
+  },
+  {
+    "source": "tests/test_deployment_approvals.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_approvals.py",
+    "sha256": "7b445463a5dab034f75ed8465d41828ce0ae31f790aeb503820d927dde28aa79"
+  },
+  {
+    "source": "tests/test_deployment_certificates.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_certificates.py",
+    "sha256": "468bee57886e10676cb92977776bad7842e57f2eb725412d2b9c8e35f5fc792f"
+  },
+  {
+    "source": "tests/test_deployment_controller.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_controller.py",
+    "sha256": "895a8d8c3d0dc4930d2365d09ea9d2283431feac92a853cbaec403e7e4f1eea3"
+  },
+  {
+    "source": "tests/test_deployment_core.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_core.py",
+    "sha256": "56cc115472c5941d890733270fb31146113b97781447ba0d9233328ab1939a0c"
+  },
+  {
+    "source": "tests/test_deployment_credentials.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_credentials.py",
+    "sha256": "6e43165b02884ce26f375679e19441929dc0121d56ba6ff7b4b7e6c8f3587782"
+  },
+  {
+    "source": "tests/test_deployment_dispatch.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_dispatch.py",
+    "sha256": "d2e649190a1050f011166425a4887b2dea92a3eb1aa3c2dbb8b93fdaf58e4360"
+  },
+  {
+    "source": "tests/test_deployment_formation.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_formation.py",
+    "sha256": "2995a3cb8f1fd72b2ecf28b47d4fec19aab63abc0847034918c68e0039cf7a23"
+  },
+  {
+    "source": "tests/test_deployment_hardware.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_hardware.py",
+    "sha256": "654da8deece99245cc341b633d6769665f740b8e220517b607caecd268ceb5cb"
+  },
+  {
+    "source": "tests/test_deployment_intent.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_intent.py",
+    "sha256": "dc99c6e3c82d557ee46c16f7d390a87268b533040c89bce55e9851a769a0a3bb"
+  },
+  {
+    "source": "tests/test_deployment_lifecycle.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_lifecycle.py",
+    "sha256": "cb63495433e787e6b440a08548b5bc242735f3ea80f38f97f6e44bf9069aaffa"
+  },
+  {
+    "source": "tests/test_deployment_locks.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_locks.py",
+    "sha256": "9dd86f12a824364f52fc1aa4e847123bd66df577bbf9479df25991ed14d0af90"
+  },
+  {
+    "source": "tests/test_deployment_monitoring.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_monitoring.py",
+    "sha256": "c41d6050d195c725fc6d91532332af0bd8337cf2fe6ac076d0b8317cf72ec264"
+  },
+  {
+    "source": "tests/test_deployment_network.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_network.py",
+    "sha256": "10ca4e66c421e71a411ce4746f899b004eb8cacb4fa27ff7bc1211f4873fb4a7"
+  },
+  {
+    "source": "tests/test_deployment_reconciliation.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_reconciliation.py",
+    "sha256": "a8eb799a74be424e01019bb7dd31c2c7fd30d9957bef784a334ca8859d34de9e"
+  },
+  {
+    "source": "tests/test_deployment_registration.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_registration.py",
+    "sha256": "be8626853d8ee3be40cda693bf73e242c5897fa29146114f663f540be8ad39a5"
+  },
+  {
+    "source": "tests/test_deployment_security.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_security.py",
+    "sha256": "9742b8a28bacc484fc7530cedb478d5e55ad02ae9bd7b2c267c547cfbad18d02"
+  },
+  {
+    "source": "tests/test_deployment_workload.py",
+    "destination": "integration/orchestrator-tests/tests/test_deployment_workload.py",
+    "sha256": "a1103b6ba4765be4ec43e02262b0d7dcb94b6ab791147ce67f8f5de8d06cf6e7"
+  }
+]

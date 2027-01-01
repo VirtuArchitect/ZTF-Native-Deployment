@@ -1,0 +1,578 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeploymentIntent 1.0 for AHV-HCI-FVM-01",
+  "type": "object",
+  "properties": {
+    "contract_version": {
+      "const": "1.0"
+    },
+    "kind": {
+      "const": "DeploymentIntent"
+    },
+    "profile_id": {
+      "const": "AHV-HCI-FVM-01"
+    },
+    "deployment_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "software": {
+      "type": "object",
+      "properties": {
+        "orchestrator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+        },
+        "ztf": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+        },
+        "foundation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+        },
+        "aos": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+        },
+        "ahv": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+        },
+        "pc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+        },
+        "ncc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+        },
+        "lcm": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+        }
+      },
+      "required": [
+        "orchestrator",
+        "ztf",
+        "foundation",
+        "aos",
+        "ahv",
+        "pc",
+        "ncc",
+        "lcm"
+      ],
+      "additionalProperties": false
+    },
+    "builds": {
+      "type": "object",
+      "properties": {
+        "orchestrator_commit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "ztf_commit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      },
+      "required": [
+        "orchestrator_commit",
+        "ztf_commit"
+      ],
+      "additionalProperties": false
+    },
+    "hardware": {
+      "type": "object",
+      "properties": {
+        "vendor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+        },
+        "firmware": {
+          "type": "object",
+          "properties": {
+            "bios": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+            },
+            "bmc": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+            },
+            "nic": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+            },
+            "storage": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+            }
+          },
+          "required": [
+            "bios",
+            "bmc",
+            "nic",
+            "storage"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "vendor",
+        "model",
+        "firmware"
+      ],
+      "additionalProperties": false
+    },
+    "targets": {
+      "type": "object",
+      "properties": {
+        "foundation_vm_ip": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 45
+        },
+        "cluster": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            },
+            "virtual_ip": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 45
+            },
+            "nodes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "serial": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+                  },
+                  "bmc_ip": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 45
+                  },
+                  "host_ip": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 45
+                  },
+                  "cvm_ip": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 45
+                  },
+                  "role": {
+                    "const": "hci"
+                  },
+                  "bmc_credential": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "version"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "serial",
+                  "bmc_ip",
+                  "host_ip",
+                  "cvm_ip",
+                  "role",
+                  "bmc_credential"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "name",
+            "virtual_ip",
+            "nodes"
+          ],
+          "additionalProperties": false
+        },
+        "prism_central": {
+          "type": "object",
+          "properties": {
+            "uuid": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "ip": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 45
+            },
+            "mode": {
+              "const": "existing"
+            }
+          },
+          "required": [
+            "uuid",
+            "ip",
+            "mode"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "foundation_vm_ip",
+        "cluster",
+        "prism_central"
+      ],
+      "additionalProperties": false
+    },
+    "images": {
+      "type": "object",
+      "properties": {
+        "aos": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+            },
+            "sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+            }
+          },
+          "required": [
+            "filename",
+            "sha256",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "ahv": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+            },
+            "sha256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+            }
+          },
+          "required": [
+            "filename",
+            "sha256",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "aos",
+        "ahv"
+      ],
+      "additionalProperties": false
+    },
+    "credentials": {
+      "type": "object",
+      "properties": {
+        "hypervisor": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "cluster": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "pe": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "pc": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "hypervisor",
+        "cluster",
+        "pe",
+        "pc"
+      ],
+      "additionalProperties": false
+    },
+    "configuration_bindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "foundation",
+              "core",
+              "network",
+              "monitoring",
+              "security",
+              "certificates",
+              "hardware",
+              "registration",
+              "credential_lifecycle",
+              "identity",
+              "lifecycle",
+              "workload",
+              "protection",
+              "acceptance"
+            ]
+          },
+          "configuration_contract": {
+            "enum": [
+              "candidate:acceptance.v1",
+              "candidate:credential_lifecycle.v1",
+              "candidate:identity.v1",
+              "candidate:lifecycle.v1",
+              "candidate:protection.v1",
+              "candidate:workload.v1",
+              "workflow:cluster-create-foundation-vm",
+              "workflow:hardware-out-of-band-baseline",
+              "workflow:pe-certificate-baseline",
+              "workflow:pe-monitoring-baseline",
+              "workflow:pe-network-baseline",
+              "workflow:pe-security-hardening",
+              "workflow:post-foundation-baseline"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "configuration_contract",
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 14,
+      "maxItems": 14
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "enum": [
+              "credentials",
+              "core_baseline",
+              "network_baseline",
+              "monitoring",
+              "identity_security",
+              "certificates",
+              "hardware_oob",
+              "pc_registration",
+              "lifecycle_readiness",
+              "workload_standards",
+              "protection_restore",
+              "acceptance"
+            ]
+          },
+          "applicability": {
+            "enum": [
+              "required",
+              "not_applicable"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "id",
+          "applicability",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 12,
+      "maxItems": 12
+    }
+  },
+  "required": [
+    "contract_version",
+    "kind",
+    "profile_id",
+    "deployment_id",
+    "software",
+    "builds",
+    "hardware",
+    "targets",
+    "images",
+    "credentials",
+    "configuration_bindings",
+    "requirements"
+  ],
+  "additionalProperties": false
+}

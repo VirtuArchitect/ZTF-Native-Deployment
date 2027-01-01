@@ -1,0 +1,241 @@
+{
+  "contract_version": "1.0",
+  "kind": "DeploymentIntent",
+  "profile_id": "AHV-HCI-FVM-01",
+  "deployment_id": null,
+  "software": {
+    "orchestrator": null,
+    "ztf": null,
+    "foundation": null,
+    "aos": null,
+    "ahv": null,
+    "pc": null,
+    "ncc": null,
+    "lcm": null
+  },
+  "builds": {
+    "orchestrator_commit": null,
+    "ztf_commit": null
+  },
+  "hardware": {
+    "vendor": null,
+    "model": null,
+    "firmware": {
+      "bios": null,
+      "bmc": null,
+      "nic": null,
+      "storage": null
+    }
+  },
+  "targets": {
+    "foundation_vm_ip": null,
+    "cluster": {
+      "name": null,
+      "virtual_ip": null,
+      "nodes": [
+        {
+          "serial": null,
+          "bmc_ip": null,
+          "host_ip": null,
+          "cvm_ip": null,
+          "role": "hci",
+          "bmc_credential": {
+            "name": null,
+            "version": null
+          }
+        },
+        {
+          "serial": null,
+          "bmc_ip": null,
+          "host_ip": null,
+          "cvm_ip": null,
+          "role": "hci",
+          "bmc_credential": {
+            "name": null,
+            "version": null
+          }
+        },
+        {
+          "serial": null,
+          "bmc_ip": null,
+          "host_ip": null,
+          "cvm_ip": null,
+          "role": "hci",
+          "bmc_credential": {
+            "name": null,
+            "version": null
+          }
+        }
+      ]
+    },
+    "prism_central": {
+      "uuid": null,
+      "ip": null,
+      "mode": "existing"
+    }
+  },
+  "images": {
+    "aos": {
+      "filename": null,
+      "sha256": null,
+      "version": null
+    },
+    "ahv": {
+      "filename": null,
+      "sha256": null,
+      "version": null
+    }
+  },
+  "credentials": {
+    "hypervisor": {
+      "name": null,
+      "version": null
+    },
+    "cluster": {
+      "name": null,
+      "version": null
+    },
+    "pe": {
+      "name": null,
+      "version": null
+    },
+    "pc": {
+      "name": null,
+      "version": null
+    }
+  },
+  "configuration_bindings": [
+    {
+      "id": "foundation",
+      "configuration_contract": "workflow:cluster-create-foundation-vm",
+      "sha256": null
+    },
+    {
+      "id": "core",
+      "configuration_contract": "workflow:post-foundation-baseline",
+      "sha256": null
+    },
+    {
+      "id": "network",
+      "configuration_contract": "workflow:pe-network-baseline",
+      "sha256": null
+    },
+    {
+      "id": "monitoring",
+      "configuration_contract": "workflow:pe-monitoring-baseline",
+      "sha256": null
+    },
+    {
+      "id": "security",
+      "configuration_contract": "workflow:pe-security-hardening",
+      "sha256": null
+    },
+    {
+      "id": "certificates",
+      "configuration_contract": "workflow:pe-certificate-baseline",
+      "sha256": null
+    },
+    {
+      "id": "hardware",
+      "configuration_contract": "workflow:hardware-out-of-band-baseline",
+      "sha256": null
+    },
+    {
+      "id": "registration",
+      "configuration_contract": "workflow:post-foundation-baseline",
+      "sha256": null
+    },
+    {
+      "id": "credential_lifecycle",
+      "configuration_contract": "candidate:credential_lifecycle.v1",
+      "sha256": null
+    },
+    {
+      "id": "identity",
+      "configuration_contract": "candidate:identity.v1",
+      "sha256": null
+    },
+    {
+      "id": "lifecycle",
+      "configuration_contract": "candidate:lifecycle.v1",
+      "sha256": null
+    },
+    {
+      "id": "workload",
+      "configuration_contract": "candidate:workload.v1",
+      "sha256": null
+    },
+    {
+      "id": "protection",
+      "configuration_contract": "candidate:protection.v1",
+      "sha256": null
+    },
+    {
+      "id": "acceptance",
+      "configuration_contract": "candidate:acceptance.v1",
+      "sha256": null
+    }
+  ],
+  "requirements": [
+    {
+      "id": "credentials",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "core_baseline",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "network_baseline",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "monitoring",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "identity_security",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "certificates",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "hardware_oob",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "pc_registration",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "lifecycle_readiness",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "workload_standards",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "protection_restore",
+      "applicability": "required",
+      "reason": ""
+    },
+    {
+      "id": "acceptance",
+      "applicability": "required",
+      "reason": ""
+    }
+  ]
+}

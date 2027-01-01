@@ -1,0 +1,4 @@
+# Preserve the original WIP bytes and relocation SHA-256 checksums.
+* -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Context-line prefixes are meaningful in the retained integration patch.
+*.patch -whitespace
